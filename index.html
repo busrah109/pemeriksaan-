@@ -5,11 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistem Kearsipan & Administrasi BAP Pemasyarakatan Pro</title>
 
-    <!-- FIREBASE SDK (CDN STANDALONE) -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-
     <style>
         * {
             box-sizing: border-box;
@@ -34,6 +29,7 @@
             justify-content: center;
             align-items: center;
             z-index: 9999;
+            padding: 15px;
         }
         .login-box {
             background: #ffffff;
@@ -69,12 +65,12 @@
             display: none;
         }
 
-        /* Status Badge Online Cloud */
-        .cloud-badge {
+        /* Status Badge Lokal */
+        .local-badge {
             font-size: 11px;
             padding: 3px 8px;
             border-radius: 12px;
-            background-color: #10b981;
+            background-color: #2563eb;
             color: #fff;
             margin-left: 8px;
             font-weight: normal;
@@ -103,6 +99,7 @@
             display: flex;
             gap: 10px;
             align-items: center;
+            flex-wrap: wrap;
         }
         .tab-btn {
             background-color: #1e293b;
@@ -397,21 +394,21 @@
         <h2>LOGIN SISTEM BAP</h2>
         <form onsubmit="handleLogin(event)">
             <div class="form-group">
-                <label>Email Petugas</label>
-                <input type="email" id="loginEmail" placeholder="petugas@instansi.go.id" required>
+                <label for="loginUser">Username</label>
+                <input type="text" id="loginUser" placeholder="Masukkan username" autocomplete="username" required>
             </div>
             <div class="form-group">
-                <label>Password</label>
-                <input type="password" id="loginPass" placeholder="Masukkan password" required>
+                <label for="loginPass">Password</label>
+                <input type="password" id="loginPass" placeholder="Masukkan password" autocomplete="current-password" required>
             </div>
-            <div id="loginError" class="login-error">Email atau password salah!</div>
+            <div id="loginError" class="login-error">Username atau password salah!</div>
             <button type="submit" id="btnLogin" class="btn btn-success" style="width: 100%; justify-content: center; margin-top: 10px; padding: 10px;">Masuk Aplikasi</button>
         </form>
     </div>
 </div>
 
 <div class="app-header no-print">
-    <h1>Sistem BAP Pemasyarakatan Pro <span class="cloud-badge" id="connection-status">Menghubungkan...</span></h1>
+    <h1>Sistem BAP Pemasyarakatan Pro <span class="local-badge">Penyimpanan Lokal</span></h1>
     <div class="nav-tabs">
         <button class="tab-btn active" id="btn-tab-form" onclick="switchTab('form')">Formulir BAP</button>
         <button class="tab-btn" id="btn-tab-archive" onclick="switchTab('archive')">Arsip Data BAP (<span id="archive-count">0</span>)</button>
@@ -545,20 +542,20 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
 
         <div style="margin-top: 30px; text-align: center; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
             <button type="button" class="btn btn-secondary" onclick="resetForm()">Batal / Reset Form</button>
-            <button type="button" class="btn btn-success" style="font-size: 15px; padding: 10px 24px;" onclick="saveAndPreviewBAP()">Simpan ke Cloud & Pratinjau</button>
+            <button type="button" class="btn btn-success" style="font-size: 15px; padding: 10px 24px;" onclick="saveAndPreviewBAP()">Simpan Arsip & Pratinjau</button>
         </div>
     </form>
 </div>
 
 <!-- SECTION ARSIP DATA BAP -->
 <div class="container no-print" id="archive-section" style="display: none;">
-    <h2 style="margin-top: 0;">ARSIP DATA BERITA ACARA PEMERIKSAAN (ONLINE CLOUD)</h2>
+    <h2 style="margin-top: 0;">ARSIP DATA BERITA ACARA PEMERIKSAAN</h2>
     
     <div class="search-bar">
         <input type="text" id="searchInput" placeholder="Cari berdasarkan Nama WBP, No. Register, atau Nomor BAP..." onkeyup="renderArchiveTable()">
         <button class="btn btn-secondary" onclick="exportDataJSON()">Backup JSON</button>
         <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Restore JSON</button>
-        <button class="btn btn-danger" onclick="resetDatabase()">Reset Semua Arsip Cloud</button>
+        <button class="btn btn-danger" onclick="resetDatabase()">Reset Semua Arsip</button>
         <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importDataJSON(event)">
     </div>
 
@@ -761,24 +758,15 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
 
 <script>
     // ==========================================
-    // 1. FIREBASE CONFIGURATION
+    // 1. KONFIGURASI LOGIN & PENYIMPANAN LOKAL
     // ==========================================
-    const firebaseConfig = {
-        apiKey: "AIzaSyD54cxQC281Ad6jQhv2mYsTzAOnyRFCI7Q",
-        authDomain: "bap-pemasyarakatan.firebaseapp.com",
-        databaseURL: "https://bap-pemasyarakatan-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "bap-pemasyarakatan",
-        storageBucket: "bap-pemasyarakatan.firebasestorage.app",
-        messagingSenderId: "616757072481",
-        appId: "1:616757072481:web:164c5606bb2a1f86d09020",
-        measurementId: "G-PLR8WEQ3DN"
-    };
+    const STORAGE_KEY = 'bap_records_local_v1';
 
-    // Inisialisasi Firebase
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const database = firebase.database();
-    const bapRef = database.ref('bap_records');
+    // Akun bawaan:
+    // Username : admin
+    // Password : lapastika2026
+    // (Hash SHA-256 dari "admin:lapastika2026")
+    const AUTH_CREDENTIAL_HASH = "e28d182ef28eb473fe99af61e80b284795d8fc314002f32f284895782d16f3b0";
 
     let uploadedImages = [];
     let customLogoBase64 = null;
@@ -793,41 +781,32 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
         { q: "Apakah Saudara dalam keadaan sehat jasmani dan rohani sehingga bersedia untuk diperiksa?", a: "Ya, saya dalam keadaan sehat dan bersedia diperiksa." }
     ];
 
-    // PANTAU STATUS AUTENTIKASI FIREBASE (AMAN UNTUK GITHUB PUBLIC)
-    auth.onAuthStateChanged((user) => {
-        if (user) {
-            document.getElementById('login-overlay').style.display = 'none';
-            listenToCloudData();
-        } else {
-            document.getElementById('login-overlay').style.display = 'flex';
-            bapRef.off(); // Putus listener jika belum login
+    async function hashCredential(username, password) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(`${username}:${password}`);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer))
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join('');
+    }
+
+    function loadLocalData() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            globalBapArray = raw ? JSON.parse(raw) : [];
+            if (!Array.isArray(globalBapArray)) globalBapArray = [];
+        } catch (err) {
+            console.error("Gagal membaca localStorage:", err);
+            globalBapArray = [];
         }
-    });
+        document.getElementById('archive-count').innerText = globalBapArray.length;
+        renderArchiveTable();
+    }
 
-    // SINKRONISASI REALTIME DARI CLOUD DATABASE
-    function listenToCloudData() {
-        const statusBadge = document.getElementById('connection-status');
-        
-        database.ref('.info/connected').on('value', (snap) => {
-            if (snap.val() === true) {
-                statusBadge.innerText = 'Cloud Online';
-                statusBadge.style.backgroundColor = '#10b981';
-            } else {
-                statusBadge.innerText = 'Offline';
-                statusBadge.style.backgroundColor = '#ef4444';
-            }
-        });
-
-        bapRef.on('value', (snapshot) => {
-            const data = snapshot.val();
-            globalBapArray = data ? Object.values(data) : [];
-            document.getElementById('archive-count').innerText = globalBapArray.length;
-            renderArchiveTable();
-        }, (error) => {
-            console.error("Database Read Error:", error);
-            statusBadge.innerText = 'Akses Ditolak';
-            statusBadge.style.backgroundColor = '#f59e0b';
-        });
+    function saveLocalData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(globalBapArray));
+        document.getElementById('archive-count').innerText = globalBapArray.length;
+        renderArchiveTable();
     }
 
     function updateQANumbers() {
@@ -848,36 +827,47 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
         });
     }
 
-    // FUNGSI LOGIN MENGGUNAKAN FIREBASE AUTH
-    function handleLogin(event) {
+    function checkLoginStatus() {
+        const isLoggedIn = sessionStorage.getItem('isLoggedIn');
+        document.getElementById('login-overlay').style.display = isLoggedIn === 'true' ? 'none' : 'flex';
+    }
+
+    async function handleLogin(event) {
         event.preventDefault();
-        const email = document.getElementById('loginEmail').value.trim();
+        const user = document.getElementById('loginUser').value.trim().toLowerCase();
         const pass = document.getElementById('loginPass').value;
         const errorBox = document.getElementById('loginError');
         const btnLogin = document.getElementById('btnLogin');
 
         btnLogin.disabled = true;
-        btnLogin.innerText = 'Memverifikasi...';
+        btnLogin.innerText = 'Memeriksa...';
         errorBox.style.display = 'none';
 
-        auth.signInWithEmailAndPassword(email, pass)
-            .then(() => {
-                document.getElementById('loginEmail').value = '';
+        try {
+            const inputHash = await hashCredential(user, pass);
+            if (inputHash === AUTH_CREDENTIAL_HASH) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                sessionStorage.setItem('activeUser', user);
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('loginUser').value = '';
                 document.getElementById('loginPass').value = '';
-            })
-            .catch((error) => {
-                errorBox.innerText = "Login gagal: Periksa kembali email/password Anda.";
+            } else {
                 errorBox.style.display = 'block';
-            })
-            .finally(() => {
-                btnLogin.disabled = false;
-                btnLogin.innerText = 'Masuk Aplikasi';
-            });
+            }
+        } catch (err) {
+            errorBox.innerText = "Terjadi kesalahan saat memverifikasi login.";
+            errorBox.style.display = 'block';
+        } finally {
+            btnLogin.disabled = false;
+            btnLogin.innerText = 'Masuk Aplikasi';
+        }
     }
 
     function handleLogout() {
         if (confirm('Apakah Anda yakin ingin logout dari aplikasi?')) {
-            auth.signOut();
+            sessionStorage.removeItem('isLoggedIn');
+            sessionStorage.removeItem('activeUser');
+            checkLoginStatus();
         }
     }
 
@@ -1003,13 +993,19 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
             });
         });
 
-        database.ref('bap_records/' + bapId).set(formData, (error) => {
-            if (error) {
-                alert("Gagal menyimpan data ke Cloud: " + error.message);
-            } else {
-                renderPreview(formData);
-            }
-        });
+        const existingIndex = globalBapArray.findIndex(item => item.id === bapId);
+        if (existingIndex >= 0) {
+            globalBapArray[existingIndex] = formData;
+        } else {
+            globalBapArray.unshift(formData);
+        }
+
+        try {
+            saveLocalData();
+            renderPreview(formData);
+        } catch (err) {
+            alert("Gagal menyimpan ke penyimpanan browser (kemungkinan ukuran foto terlalu besar). Coba kurangi jumlah/ukuran foto.");
+        }
     }
 
     function renderPreview(data) {
@@ -1130,7 +1126,7 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
         );
 
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding: 20px;">Belum ada data arsip BAP di Cloud.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding: 20px;">Belum ada data arsip BAP tersimpan di browser ini.</td></tr>`;
             return;
         }
 
@@ -1200,8 +1196,9 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
     }
 
     function deleteBap(id) {
-        if (confirm('Apakah Anda yakin ingin menghapus BAP ini dari Cloud Database?')) {
-            database.ref('bap_records/' + id).remove();
+        if (confirm('Apakah Anda yakin ingin menghapus BAP ini dari arsip?')) {
+            globalBapArray = globalBapArray.filter(item => item.id !== id);
+            saveLocalData();
         }
     }
 
@@ -1220,8 +1217,9 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
     }
 
     function resetDatabase() {
-        if (confirm("PERINGATAN PERMANEN: Ini akan menghapus SELURUH data BAP di Cloud Database! Lanjutkan?")) {
-            database.ref('bap_records').remove();
+        if (confirm("PERINGATAN PERMANEN: Ini akan menghapus SELURUH data arsip BAP di browser ini! Lanjutkan?")) {
+            globalBapArray = [];
+            saveLocalData();
         }
     }
 
@@ -1251,10 +1249,10 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
     }
 
     function exportDataJSON() {
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(globalBapArray));
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(globalBapArray, null, 2));
         const downloadAnchor = document.createElement('a');
         downloadAnchor.setAttribute("href", dataStr);
-        downloadAnchor.setAttribute("download", `BACKUP_BAP_CLOUD_${new Date().toISOString().slice(0,10)}.json`);
+        downloadAnchor.setAttribute("download", `BACKUP_BAP_${new Date().toISOString().slice(0,10)}.json`);
         document.body.appendChild(downloadAnchor);
         downloadAnchor.click();
         downloadAnchor.remove();
@@ -1267,20 +1265,29 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
                 const importedData = JSON.parse(e.target.result);
                 if (Array.isArray(importedData)) {
                     importedData.forEach(item => {
-                        if(item.id) database.ref('bap_records/' + item.id).set(item);
+                        if (item && item.id) {
+                            const idx = globalBapArray.findIndex(existing => existing.id === item.id);
+                            if (idx >= 0) globalBapArray[idx] = item;
+                            else globalBapArray.unshift(item);
+                        }
                     });
-                    alert('Berhasil mengunggah ' + importedData.length + ' data ke Cloud.');
+                    saveLocalData();
+                    alert('Berhasil mengimpor ' + importedData.length + ' data arsip.');
+                } else {
+                    alert('Format file JSON tidak valid.');
                 }
             } catch (err) {
-                alert('Format file JSON tidak valid.');
+                alert('Gagal membaca file JSON.');
             }
         };
         fileReader.readAsText(event.target.files[0]);
     }
 
     window.onload = function() {
+        checkLoginStatus();
         initialPemeriksa.forEach(p => addPemeriksa(p));
         initialQA.forEach(qa => addQA(qa));
+        loadLocalData();
     };
 </script>
 
