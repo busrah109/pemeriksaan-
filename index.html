@@ -758,14 +758,13 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
 
 <script>
     // ==========================================
-    // 1. KONFIGURASI LOGIN & PENYIMPANAN LOKAL
+    // KONFIGURASI LOGIN & PENYIMPANAN LOKAL
     // ==========================================
     const STORAGE_KEY = 'bap_records_local_v1';
 
-    // Akun bawaan:
-    // Username : admin
-    // Password : lapastika2026
-    // (Hash SHA-256 dari "admin:lapastika2026")
+    // Kredensial masuk bawaan
+    const LOGIN_USER = 'admin';
+    const LOGIN_PASS = 'lapastika2026';
     const AUTH_CREDENTIAL_HASH = "e28d182ef28eb473fe99af61e80b284795d8fc314002f32f284895782d16f3b0";
 
     let uploadedImages = [];
@@ -832,7 +831,7 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
         document.getElementById('login-overlay').style.display = isLoggedIn === 'true' ? 'none' : 'flex';
     }
 
-    async function handleLogin(event) {
+    function handleLogin(event) {
         event.preventDefault();
         const user = document.getElementById('loginUser').value.trim().toLowerCase();
         const pass = document.getElementById('loginPass').value;
@@ -843,26 +842,20 @@ Menunda pemberian hak-hak warga binaan yang bersangkutan seperti : Remisi, CMB, 
         btnLogin.innerText = 'Memeriksa...';
         errorBox.style.display = 'none';
 
-        try {
-            const inputHash = await hashCredential(user, pass);
-            if (inputHash === AUTH_CREDENTIAL_HASH) {
-                sessionStorage.setItem('isLoggedIn', 'true');
-                sessionStorage.setItem('activeUser', user);
-                document.getElementById('login-overlay').style.display = 'none';
-                document.getElementById('loginUser').value = '';
-                document.getElementById('loginPass').value = '';
-            } else {
-                errorBox.style.display = 'block';
-            }
-        } catch (err) {
-            errorBox.innerText = "Terjadi kesalahan saat memverifikasi login.";
+        if (user === LOGIN_USER.toLowerCase() && pass === LOGIN_PASS) {
+            sessionStorage.setItem('isLoggedIn', 'true');
+            sessionStorage.setItem('activeUser', user);
+            document.getElementById('login-overlay').style.display = 'none';
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+        } else {
+            errorBox.innerText = 'Username atau password salah!';
             errorBox.style.display = 'block';
-        } finally {
-            btnLogin.disabled = false;
-            btnLogin.innerText = 'Masuk Aplikasi';
         }
-    }
 
+        btnLogin.disabled = false;
+        btnLogin.innerText = 'Masuk Aplikasi';
+    }
     function handleLogout() {
         if (confirm('Apakah Anda yakin ingin logout dari aplikasi?')) {
             sessionStorage.removeItem('isLoggedIn');
